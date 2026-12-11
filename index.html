@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>IELTS Writing Studio · V0.3.3</title>
+<title>IELTS Writing Studio · V0.4.2-R3</title>
 <style>
 /* ==========================================================
    IELTS Writing Studio · Design Tokens V0.1.1
@@ -455,6 +455,38 @@ details[open] > .sec-head .chev.fixed { transform: rotate(180deg); }
 .field-block + .field-block { margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--line); }
 details.sec > summary { list-style: none; }
 details.sec > summary::-webkit-details-marker { display: none; }
+
+/* ---- V0.4.1 P-I-E 内容升级样式 ---- */
+.v041-pie-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:16px; }
+.v041-expand-all {
+  background:var(--gold-tile); color:var(--gold-ink); border:1px solid var(--gold);
+  border-radius:9px; padding:9px 15px; font-size:13px; font-family:var(--font-body);
+  cursor:pointer; min-height:40px;
+}
+.v041-expand-all:hover { background:rgba(214,174,105,.18); }
+.v041-inline-note {
+  font-size:12.5px; color:var(--ink-3); line-height:1.75; margin-top:10px;
+  padding:9px 12px; background:var(--bg); border-left:2px solid var(--gold); border-radius:0 8px 8px 0;
+}
+.field-label .aid-tag {
+  display:inline-block; font-weight:400; letter-spacing:0; font-size:11px;
+  color:var(--sem-c); background:var(--sem-c-bg); border-radius:5px; padding:1px 7px; margin-left:8px;
+}
+details.sec-trace { margin-top:16px; border:1px dashed var(--line); border-radius:var(--radius); background:var(--bg); }
+details.sec-trace > summary {
+  list-style:none; cursor:pointer; user-select:none; padding:12px 18px;
+  font-size:13px; color:var(--ink-3); display:flex; align-items:center; gap:8px;
+}
+details.sec-trace > summary::-webkit-details-marker { display:none; }
+details.sec-trace > summary .chev { margin-left:auto; transition:transform .2s; }
+details.sec-trace[open] > summary .chev { transform:rotate(180deg); }
+.sec-trace .trace-body { padding:2px 18px 16px 18px; }
+.sec-trace .trace-row { margin-bottom:12px; }
+.sec-trace .trace-row:last-child { margin-bottom:0; }
+@media (max-width: 860px) {
+  .v041-expand-all { width:100%; }
+  .sec-body { padding-left:20px; padding-right:20px; }
+}
 
 .pager { display: flex; gap: 12px; margin-top: 22px; }
 .btn-nav {
@@ -1219,7 +1251,7 @@ textarea.v031-input { min-height: 260px; font-size: 15px; line-height: 1.95; }
       <div class="logo-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 4.8 7 4.3 4 4.5v13c3-.2 6 .3 8 2 2-1.7 5-2.2 8-2v-13c-3-.2-6 .3-8 2z"/><path d="M12 6.5v13"/></svg></div>
       <div>
         <h1>IELTS<br>Writing <span class="gold">Studio</span></h1>
-        <div class="sub">个人雅思写作学习工作台 · V0.3.3</div>
+        <div class="sub">个人雅思写作学习工作台 · V0.4.2-R3</div>
       </div>
     </div>
     <nav id="nav"></nav>
@@ -1639,7 +1671,7 @@ function filteredRecords() {
     if (libState.category !== "all" && r["细分类目"] !== libState.category) return false;
     if (libState.type !== "all" && r["观点类型"] !== libState.type) return false;
     if (q) {
-      const hay = [r["中文观点句"], r["英文观点句"], r["解释逻辑"], r["中文例子_场景"], r["英文例子"], r["细分类目"], r["英文翻译"], r["观点编号"]]
+      const hay = [r["P_zh_v3"], r["P_zh_v2"], r["中文观点句"], r["英文观点句"], r["P_en_v2"], r["I_chain_zh"], r["I_en_v2"], r["E_zh_v2"], r["E_en_v2"], r["note"], r["解释逻辑"], r["中文例子_场景"], r["英文例子"], r["细分类目"], r["英文翻译"], r["观点编号"]]
         .join(" ").toLowerCase();
       if (!hay.includes(q)) return false;
     }
@@ -1711,8 +1743,8 @@ routes.t2_library_list = () => {
               <span class="meta">${TOPIC_CODE[r["大话题"]]}｜${r["大话题"]} · ${CAT_CODE[r["大话题"] + "|" + r["细分类目"]]}｜${r["细分类目"]}</span>
               ${favDot("t2-library", r["观点编号"])}
             </div>
-            <div class="zh">${r["中文观点句"]}</div>
-            <div class="en">${r["英文观点句"]}</div>
+            <div class="zh">${r["P_zh_v3"] || r["P_zh_v2"] || r["中文观点句"]}</div>
+            <div class="en">${r["P_en_v2"]}</div>
           </button>`;
         }).join("")}
   </div>
@@ -1765,6 +1797,18 @@ function bindLibraryToolbar() {
 /* ================= 页面：素材观点库（详情） ================= */
 function visibleListForDetail() { return filteredRecords(); }
 
+/* V0.4.1：一键展开 / 收起本页所有 P-I-E 折叠区 */
+function v041ToggleAll(forceOpen) {
+  var ds = document.querySelectorAll("details.v041-fold");
+  if (!ds) return;
+  var anyClosed = false;
+  for (var i = 0; i < ds.length; i++) if (!ds[i].open) anyClosed = true;
+  var open = (typeof forceOpen === "boolean") ? forceOpen : anyClosed;
+  for (var j = 0; j < ds.length; j++) ds[j].open = open;
+  var btn = document.getElementById("v041-expand-btn");
+  if (btn) btn.textContent = open ? "一键收起全部" : "一键展开全部";
+}
+
 routes.t2_library_detail = (idx) => {
   const list = visibleListForDetail();
   if (!list.length || idx < 0 || idx >= RECORDS.length || !list.includes(RECORDS[idx])) {
@@ -1790,52 +1834,84 @@ routes.t2_library_detail = (idx) => {
     <div class="v03-head-acts">${favBtn("t2-library", r["观点编号"])}</div>
   </div>
 
-  <!-- P：观点 -->
+  <!-- V0.4.1：一键展开 / 收起 -->
+  <div class="v041-pie-actions">
+    <button type="button" id="v041-expand-btn" class="v041-expand-all" onclick="v041ToggleAll()">一键展开全部</button>
+    <span style="font-size:12px;color:var(--ink-3)">P 默认显示 · I 与 E 分别展开 · 中文逻辑链仅为理解辅助</span>
+  </div>
+
+  <!-- P：新版观点（默认显示，英文 + 对应中文） -->
   <div class="card sec sec-p">
     <div class="sec-head">
       <div class="letter">P</div>
-      <div><span class="name">观点 Point</span><span class="name-en">中文观点 + 英文观点</span></div>
+      <div><span class="name">观点 Point</span><span class="name-en">新版观点 · 英文 + 中文</span></div>
     </div>
     <div class="sec-body">
       <div class="field-block">
-        <div class="field-label">中文观点句</div>
-        <div class="field-zh">${r["中文观点句"]}</div>
+        <div class="field-label">英文观点</div>
+        <div class="field-en">${r["P_en_v2"]}</div>
       </div>
       <div class="field-block">
-        <div class="field-label">英文观点句</div>
-        <div class="field-en">${r["英文观点句"]}</div>
+        <div class="field-label">中文观点<span class="aid-tag">对应上方英文 · 非原始观点</span></div>
+        <div class="field-zh">${r["P_zh_v3"] || r["P_zh_v2"] || r["中文观点句"]}</div>
       </div>
+      ${r["note"] ? `<div class="v041-inline-note">使用提示：${r["note"]}</div>` : ""}
     </div>
   </div>
 
-  <!-- I：解释逻辑（可折叠） -->
-  <details class="card sec sec-i">
+  <!-- I：解释（可展开：中文逻辑链为理解辅助 + 英文解释原文） -->
+  <details class="card sec sec-i v041-fold">
     <summary class="sec-head">
       <div class="letter">I</div>
-      <div><span class="name">解释逻辑 Explanation</span><span class="name-en">点击展开 / 收起</span></div>
+      <div><span class="name">解释 Explanation</span><span class="name-en">逻辑链 + 英文解释 · 点击展开 / 收起</span></div>
       <span class="chev fixed">▾</span>
     </summary>
     <div class="sec-body">
-      <div class="field-label">解释逻辑</div>
-      <div class="field-zh">${r["解释逻辑"]}</div>
+      <div class="field-block">
+        <div class="field-label">中文逻辑链<span class="aid-tag">理解辅助 · 非英文原文</span></div>
+        <div class="field-zh">${r["I_chain_zh"]}</div>
+      </div>
+      <div class="field-block">
+        <div class="field-label">英文解释（原文）</div>
+        <div class="field-en">${r["I_en_v2"]}</div>
+      </div>
     </div>
   </details>
 
-  <!-- E：例子（可折叠） -->
-  <details class="card sec sec-e">
+  <!-- E：例子（独立展开：中文场景 + 英文例子） -->
+  <details class="card sec sec-e v041-fold">
     <summary class="sec-head">
       <div class="letter">E</div>
-      <div><span class="name">例子 Example</span><span class="name-en">中文例子 + 英文例子 · 点击展开 / 收起</span></div>
+      <div><span class="name">例子 Example</span><span class="name-en">中文场景 + 英文例子 · 点击展开 / 收起</span></div>
       <span class="chev fixed">▾</span>
     </summary>
     <div class="sec-body">
       <div class="field-block">
         <div class="field-label">中文例子 · 场景</div>
-        <div class="field-zh">${r["中文例子_场景"]}</div>
+        <div class="field-zh">${r["E_zh_v2"]}</div>
       </div>
       <div class="field-block">
-        <div class="field-label">英文例子</div>
-        <div class="field-en">${r["英文例子"]}</div>
+        <div class="field-label">英文例子（原文）</div>
+        <div class="field-en">${r["E_en_v2"]}</div>
+      </div>
+    </div>
+  </details>
+
+  <!-- 原始 P 追溯入口（默认折叠，避免同时展示两份 P） -->
+  <details class="sec-trace v041-fold">
+    <summary>原始观点追溯（中文 + 英文，来自旧版素材）<span class="chev">▾</span></summary>
+    <div class="trace-body">
+      <div class="trace-row">
+        <div class="field-label">原始中文观点句</div>
+        <div class="field-zh">${r["中文观点句"]}</div>
+      </div>
+      <div class="trace-row">
+        <div class="field-label">原始英文观点句</div>
+        <div class="field-en">${r["英文观点句"]}</div>
+      </div>
+      <div class="trace-row">
+        <div class="field-label">旧版通用解释 / 例子（保留字段，不参与新版展示）</div>
+        <div class="field-zh" style="font-size:12.5px;color:var(--ink-3)">解释逻辑：${r["解释逻辑"]}　｜　例子：${r["中文例子_场景"]} / ${r["英文例子"]}</div>
       </div>
     </div>
   </details>
@@ -1849,7 +1925,7 @@ routes.t2_library_detail = (idx) => {
     </button>
   </div>
 
-  <div class="source-note">原始编号 ${r["观点编号"]}（源表第 ${r["原始Excel行号"]} 行）· 内容逐字保留自素材观点库.xlsx，未做任何修改。</div>`;
+  <div class="source-note">V0.4.2-R3 内容版本 · 稳定编号 ${r["观点编号"]}（源表第 ${r["原始Excel行号"]} 行）· 新版 P-I-E 按同一 ID 一对一合并，原始观点与旧字段保留于「原始观点追溯」中，未删除、未改写交付数据。</div>`;
 };
 
 /* ================= V0.2B：观点句式库 / 例子句式库 ================= */
@@ -4826,17 +4902,34 @@ function rcCard(it) {
       ];
     }
   } else if (it.module === "t2-library") {
+    // V0.4.1 P双语：按稳定 ID 读取新版 P-I-E；英文 P 为默认提示，中文仅在独立展开区按需查看
+    // 旧字段作回退，恢复旧素材时仍可用
+    const newP = r["P_en_v2"] || r["英文观点句"] || "";
+    const zhP = r["P_zh_v3"] || r["P_zh_v2"] || "";
+    const chain = r["I_chain_zh"] || "";
+    const newI = r["I_en_v2"] || r["解释逻辑"] || "";
+    const newEzh = r["E_zh_v2"] || r["中文例子_场景"] || "";
+    const newEnh = r["E_en_v2"] || r["英文例子"] || "";
     card.tags = [r["大话题"], r["细分类目"], r["观点类型"]].filter(Boolean);
-    card.title = r["中文观点句"];
-    card.promptLabel = "回忆提示（原始中文观点句）";
-    card.promptTx = r["中文观点句"];
+    // 标题保持中性，不含任何观点内容，避免中文先于英文进入主动回忆
+    card.title = "观点素材 · 主动回忆";
+    card.promptLabel = "观点 P（新版英文）· 请先自行构思解释 I";
+    card.promptTx = newP;
     card.reveal = "staged";
-    card.blocks = [{ head: "P · 英文观点句（原文）", tx: r["英文观点句"], en: true }];
-    if (r["解释逻辑"]) card.blocks.push({ head: "I · 解释逻辑（原文）", tx: r["解释逻辑"] });
+    // 第 1 步展开：I（中文逻辑链仅为理解辅助 + 英文解释原文）
+    const iParts = [];
+    if (chain) iParts.push("中文逻辑链（理解辅助）：\n" + chain);
+    if (newI) iParts.push("英文解释（原文）：\n" + newI);
+    if (iParts.length) card.blocks.push({ head: "I · 解释", tx: iParts.join("\n\n"), en: false });
+    // 第 2 步展开：E（中文场景 + 英文例子）
     const eParts = [];
-    if (r["中文例子_场景"]) eParts.push("中文场景：" + r["中文例子_场景"]);
-    if (r["英文例子"]) eParts.push("English: " + r["英文例子"]);
-    if (eParts.length) card.blocks.push({ head: "E · 例子素材（原文）", tx: eParts.join("\n"), en: false });
+    if (newEzh) eParts.push("中文场景：\n" + newEzh);
+    if (newEnh) eParts.push("英文例子（原文）：\n" + newEnh);
+    if (eParts.length) card.blocks.push({ head: "E · 例子", tx: eParts.join("\n\n"), en: false });
+    // 第 3 步（可选）：新版中文 P 对照，按需展开，不进入默认回忆提示
+    if (zhP) card.blocks.push({ head: "P · 中文对照（按需展开）", tx: zhP, en: false });
+    // note 收窄说明随 P 呈现，避免额外标签堆叠
+    if (r["note"]) card.footerNote = "使用提示：" + r["note"];
   } else if (it.module === "t2-note" || it.module === "t1-note") {
     const body = v03NoteBody(r);
     const lines = body.split("\n").filter(function (x) { return x.trim(); });
@@ -4905,6 +4998,9 @@ function rcCardHtml(card, rated, ratedStatus) {
   h.push("</div>");
   h.push('<div class="rc-title">' + escHtml(card.title) + "</div>");
   h.push('<div class="rc-prompt"><div class="lb">' + escHtml(card.promptLabel) + '</div><div class="tx">' + escHtml(card.promptTx) + "</div></div>");
+  if (card.footerNote) {
+    h.push('<div class="v041-inline-note" style="margin-top:12px">' + escHtml(card.footerNote) + "</div>");
+  }
   if (card.image) {
     h.push('<div class="rc-imgwrap"><img src="' + escAttr(card.image.src) + '" alt="原始图表" loading="lazy">');
     if (card.image.cap) h.push('<div class="cap">' + escHtml(card.image.cap) + "</div>");

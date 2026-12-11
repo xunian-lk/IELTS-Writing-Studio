@@ -1,5 +1,5 @@
 /* ============================================================================
-   IELTS Writing Studio · V0.3.3
+   IELTS Writing Studio · V0.4.2-R3
    数据文件：IELTS 官方写作评分标准（Official Writing Band Descriptors）
 
    权威来源（已逐字核对）：
@@ -27,7 +27,7 @@
 
   var meta = {
     app: "IELTS Writing Studio",
-    module: "V0.3.3",
+    module: "V0.4.2-R3",
     title: "IELTS 官方写作评分标准",
     titleEn: "Official Writing Band Descriptors",
     versionLabel: "Updated May 2023",
